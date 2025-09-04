@@ -1,0 +1,76 @@
+
+---
+
+**app/index.html**
+```html
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>DPR - Digital Performance Review</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <!-- ライブラリ（保存用） -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script defer src="./main.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>DPR（デジタルパフォーマンスレビュー）</h1>
+      <p class="note">※ サーバ保存はしません。ブラウザを閉じると消えます。</p>
+
+      <section id="form-card" class="card">
+        <h2>入力</h2>
+
+        <div class="field">
+          <label for="targetName">対象名（仮名可）</label>
+          <input id="targetName" type="text" placeholder="例：山田さん" />
+        </div>
+
+        <div class="field">
+          <label for="workSummary">業務（1行）</label>
+          <input id="workSummary" type="text" placeholder="例：プロジェクトAの進行" />
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox">
+            <input id="anonymize" type="checkbox" />
+            名前を匿名化して送信する
+          </label>
+
+          <label class="checkbox">
+            <input id="pdfHeader" type="checkbox" />
+            PDFにヘッダ（日時/対象名）を含める
+          </label>
+        </div>
+
+        <div class="items-header">
+          <h3>期待要素</h3>
+          <button id="addItemBtn" class="btn secondary" type="button">＋ 要素を追加</button>
+        </div>
+
+        <div id="itemsContainer" class="items"></div>
+
+        <div class="actions">
+          <button id="submitBtn" class="btn primary" type="button">送信してAIレポート生成</button>
+          <span id="spinner" class="spinner hidden">生成中…</span>
+        </div>
+      </section>
+
+      <section id="result-card" class="card hidden">
+        <h2>AIレポート</h2>
+        <pre id="reportText" class="report"></pre>
+
+        <div class="actions">
+          <button id="copyBtn" class="btn secondary" type="button">テキストをコピー</button>
+          <button id="saveFormPngBtn" class="btn secondary" type="button">入力画面をPNG保存</button>
+          <button id="saveReportPdfBtn" class="btn secondary" type="button">レポートをPDF保存</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

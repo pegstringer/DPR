@@ -1,0 +1,150 @@
+:root {
+    --bg: #f6f7fb;
+    --card: #ffffff;
+    --text: #222;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --primary: #2563eb;
+    --primary-fg: #fff;
+  }
+  
+  * { box-sizing: border-box; }
+  
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  }
+  
+  .container {
+    max-width: 960px;
+    margin: 24px auto 48px;
+    padding: 0 16px;
+  }
+  
+  h1 { margin: 0 0 8px; font-size: 24px; }
+  .note { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    margin-bottom: 16px;
+  }
+  
+  .field { margin-bottom: 12px; }
+  label { display: block; font-size: 14px; margin-bottom: 6px; color: var(--muted); }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  
+  .options-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 10px 0 6px;
+    flex-wrap: wrap;
+  }
+  .checkbox { font-size: 14px; color: var(--text); }
+  
+  .items-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 12px 0 6px;
+  }
+  
+  .items { display: grid; gap: 12px; }
+  
+  .item-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    background: #fff;
+  }
+  
+  .item-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .item-head input[type="text"] {
+    flex: 1;
+  }
+  
+  .remove-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  
+  .group {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  
+  .radio-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  
+  .radio-row label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--text);
+  }
+  
+  .actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  
+  .btn {
+    border: 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  
+  .btn.primary { background: var(--primary); color: var(--primary-fg); }
+  .btn.secondary { background: #eef2ff; color: #1e3a8a; }
+  
+  .spinner { color: var(--muted); font-size: 14px; }
+  .hidden { display: none !important; }
+  
+  .report {
+    white-space: pre-wrap;
+    font-family: ui-monospace, Menlo, Consolas, "SFMono-Regular", monospace;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 80px;
+  }
+  
+  .invalid {
+    outline: 2px solid #ef4444;
+    outline-offset: 1px;
+    border-radius: 8px;
+  }
+  

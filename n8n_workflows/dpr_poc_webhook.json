@@ -1,0 +1,59 @@
+{
+    "name": "DPR PoC Webhook (placeholder)",
+    "nodes": [
+      {
+        "parameters": {
+          "path": "REPLACE_WITH_YOUR_WEBHOOK_PATH",
+          "responseMode": "onReceived"
+        },
+        "id": "WebhookIn",
+        "name": "Webhook (In)",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [100, 300]
+      },
+      {
+        "parameters": {
+          "functionCode": "const b = items[0].json;\n// ここでバリデ・整形（必要なら）\nreturn [{ json: b }];"
+        },
+        "id": "FnValidate",
+        "name": "Function (Validate)",
+        "type": "n8n-nodes-base.function",
+        "typeVersion": 1,
+        "position": [320, 300]
+      },
+      {
+        "parameters": {
+          "mode": "chat",
+          "systemMessage": "あなたは評価を要約するアシスタントです。次のJSONを読み、日本語で「1) 観測 2) 示唆 3) 次に考える観点」の順に簡潔に出力してください。断定は避け、材料提供に徹してください。",
+          "inputType": "json",
+          "jsonOutput": "report"
+        },
+        "id": "LLM",
+        "name": "LLM (placeholder)",
+        "type": "custom.llm",
+        "typeVersion": 1,
+        "position": [540, 300]
+      },
+      {
+        "parameters": {
+          "responseBody": "={{ {\"report\": $json[\"report\"] || \"\"} }}"
+        },
+        "id": "WebhookResp",
+        "name": "Webhook (Response)",
+        "type": "n8n-nodes-base.respondToWebhook",
+        "typeVersion": 1,
+        "position": [760, 300]
+      }
+    ],
+    "connections": {
+      "Webhook (In)": { "main": [[{ "node": "Function (Validate)", "type": "main", "index": 0 }]] },
+      "Function (Validate)": { "main": [[{ "node": "LLM (placeholder)", "type": "main", "index": 0 }]] },
+      "LLM (placeholder)": { "main": [[{ "node": "Webhook (Response)", "type": "main", "index": 0 }]] }
+    },
+    "settings": {
+      "saveExecutionProgress": false
+    },
+    "version": 1
+  }
+  

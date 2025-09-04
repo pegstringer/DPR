@@ -1,0 +1,228 @@
+(() => {
+    const itemsContainer = document.getElementById("itemsContainer");
+    const addItemBtn = document.getElementById("addItemBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const spinner = document.getElementById("spinner");
+    const reportCard = document.getElementById("result-card");
+    const reportText = document.getElementById("reportText");
+    const copyBtn = document.getElementById("copyBtn");
+    const saveFormPngBtn = document.getElementById("saveFormPngBtn");
+    const saveReportPdfBtn = document.getElementById("saveReportPdfBtn");
+    const formCard = document.getElementById("form-card");
+  
+    const targetNameEl = document.getElementById("targetName");
+    const workSummaryEl = document.getElementById("workSummary");
+    const anonymizeEl = document.getElementById("anonymize");
+    const pdfHeaderEl = document.getElementById("pdfHeader");
+  
+    const placeholderPool = ["期日管理", "コミュニケーション", "方針理解", "スキル", "興味関心"];
+  
+    function randomPlaceholder() {
+      const i = Math.floor(Math.random() * placeholderPool.length);
+      return placeholderPool[i];
+    }
+  
+    function maskName(name) {
+      if (!name) return "";
+      const first = name.trim().charAt(0) || "";
+      return first ? `${first}***` : "***";
+    }
+  
+    function createItemCard(index) {
+      const idBase = `item-${Date.now()}-${index}`;
+      const wrapper = document.createElement("div");
+      wrapper.className = "item-card";
+  
+      wrapper.innerHTML = `
+        <div class="item-head">
+          <input type="text" class="item-label" placeholder="${randomPlaceholder()}" />
+          <button type="button" class="remove-btn" aria-label="この要素を削除">🗑</button>
+        </div>
+  
+        <div class="group">
+          <div>現状評価（2値）</div>
+          <div class="radio-row">
+            <label><input type="radio" name="${idBase}-two" value="十分" /> 十分</label>
+            <label><input type="radio" name="${idBase}-two" value="不十分" /> 不十分</label>
+          </div>
+        </div>
+  
+        <div class="group">
+          <div>傾向評価（3値）</div>
+          <div class="radio-row">
+            <label><input type="radio" name="${idBase}-three" value="良くなっている" /> 良くなっている</label>
+            <label><input type="radio" name="${idBase}-three" value="変わらない" /> 変わらない</label>
+            <label><input type="radio" name="${idBase}-three" value="悪くなっている" /> 悪くなっている</label>
+          </div>
+        </div>
+      `;
+  
+      // 削除
+      wrapper.querySelector(".remove-btn").addEventListener("click", () => {
+        if (itemsContainer.children.length <= 1) return; // 最低1件は維持
+        wrapper.remove();
+      });
+  
+      return wrapper;
+    }
+  
+    function collectPayload() {
+      const items = [];
+      const itemCards = Array.from(itemsContainer.children);
+      let valid = true;
+  
+      // 全体の未入力ハイライトをリセット
+      [targetNameEl, workSummaryEl].forEach(el => el.classList.remove("invalid"));
+      itemCards.forEach(card => card.classList.remove("invalid"));
+  
+      // 必須チェック
+      if (!workSummaryEl.value.trim()) {
+        workSummaryEl.classList.add("invalid");
+        valid = false;
+      }
+  
+      if (itemCards.length === 0) valid = false;
+  
+      itemCards.forEach(card => {
+        const labelEl = card.querySelector(".item-label");
+        const label = labelEl.value.trim();
+        const twoName = card.querySelector('.radio-row input[type="radio"]').name;
+        const threeName = card.querySelectorAll('.radio-row')[1].querySelector('input[type="radio"]').name;
+  
+        const two = (card.querySelector(`input[name="${twoName}"]:checked`) || {}).value;
+        const three = (card.querySelector(`input[name="${threeName}"]:checked`) || {}).value;
+  
+        if (!label || !two || !three) {
+          card.classList.add("invalid");
+          valid = false;
+        }
+  
+        items.push({ label: label || "", two: two || "", three: three || "" });
+      });
+  
+      if (!valid) return { valid: false };
+  
+      const anonymize = !!anonymizeEl.checked;
+      const pdfHeader = pdfHeaderEl.checked ? "show" : "hide";
+      const targetName = anonymize ? maskName(targetNameEl.value) : (targetNameEl.value || "");
+  
+      const payload = {
+        targetName,
+        workSummary: workSummaryEl.value.trim(),
+        items,
+        options: { anonymize, pdfHeader }
+      };
+      return { valid: true, payload };
+    }
+  
+    async function generateReport() {
+      const { valid, payload } = collectPayload();
+      if (!valid) {
+        alert("未入力または未選択の項目があります。赤枠を確認してください。");
+        return;
+      }
+  
+      submitBtn.disabled = true;
+      spinner.classList.remove("hidden");
+  
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store"
+          },
+          body: JSON.stringify(payload)
+        });
+  
+        if (!res.ok) {
+          throw new Error(`APIエラー: ${res.status}`);
+        }
+        const data = await res.json();
+        const text = (data && data.report) ? String(data.report) : "(レポート本文なし)";
+  
+        reportText.textContent = text;
+        reportCard.classList.remove("hidden");
+        // スクロール
+        reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        console.error(err);
+        alert("レポート生成に失敗しました。時間をおいて再試行してください。");
+      } finally {
+        spinner.classList.add("hidden");
+        submitBtn.disabled = false;
+      }
+    }
+  
+    async function saveFormAsPng() {
+      const node = formCard;
+      // スクロール位置の影響を避ける
+      const canvas = await html2canvas(node, { scale: 2, useCORS: true });
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `DPR_input_${Date.now()}.png`;
+      link.click();
+    }
+  
+    function saveReportAsPdf() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const margin = 40;
+      const lineHeight = 16;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const contentWidth = pageWidth - margin * 2;
+  
+      let cursorY = margin;
+  
+      // ヘッダ
+      if (pdfHeaderEl.checked) {
+        const name = (anonymizeEl.checked ? maskName(targetNameEl.value) : targetNameEl.value) || "（無題）";
+        const dateStr = new Date().toLocaleString("ja-JP");
+        doc.setFontSize(12);
+        doc.text(`DPR レポート / 対象: ${name} / 日時: ${dateStr}`, margin, cursorY);
+        cursorY += 20;
+      }
+  
+      // タイトル
+      doc.setFontSize(16);
+      doc.text("AIレポート", margin, cursorY);
+      cursorY += 24;
+  
+      // 本文（自動改行）
+      doc.setFontSize(12);
+      const text = reportText.textContent || "";
+      const lines = doc.splitTextToSize(text, contentWidth);
+      lines.forEach(line => {
+        if (cursorY > doc.internal.pageSize.getHeight() - margin) {
+          doc.addPage();
+          cursorY = margin;
+        }
+        doc.text(line, margin, cursorY);
+        cursorY += lineHeight;
+      });
+  
+      doc.save(`DPR_report_${Date.now()}.pdf`);
+    }
+  
+    function addItem() {
+      itemsContainer.appendChild(createItemCard(itemsContainer.children.length));
+    }
+  
+    // 初期化：要素カード1枚
+    addItem();
+    // イベント
+    addItemBtn.addEventListener("click", addItem);
+    submitBtn.addEventListener("click", generateReport);
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(reportText.textContent || "");
+        alert("コピーしました");
+      } catch {
+        alert("コピーに失敗しました（権限を確認してください）");
+      }
+    });
+    saveFormPngBtn.addEventListener("click", saveFormAsPng);
+    saveReportPdfBtn.addEventListener("click", saveReportAsPdf);
+  })();
+  
