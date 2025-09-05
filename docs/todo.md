@@ -1,4 +1,4 @@
-# ToDo（短サイクル更新可）
+# ToDo（短サイクル更新可 — 現状反映）
 
 ## 0) セットアップ
 - [ ] `.codex/Agents.md` 配置
@@ -6,15 +6,21 @@
 - [ ] `n8n_workflows/dpr_poc_webhook.json` をエクスポート配置（実運用はHostingerのn8n）
 
 ## 1) フロント（優先）
-- [ ] 要素カード（1枚表示 + 追加/削除/バリデーション）
-- [ ] 2値/3値のラジオUI、プレースホルダのランダム灰文字
-- [ ] 送信 → `/api/generate` → レポ表示
-- [ ] PNG保存(html2canvas)、PDF保存(jspdf) + ヘッダON/OFF
-- [ ] 匿名化トグルの動作（伏字送信）
+- [x] ヒーロー（グラデ/サブタイトル/注意文配置）
+- [x] ステップ用ガイドバンド（1 入力 / 2 要素・確定 / 3 評価 / 4 生成）
+- [x] 要素カード（初期1 / 追加・削除 / 最大9 / 3カラム）
+- [x] 要素名プレースホルダ（淡色「例：◯◯」）
+- [x] 2値/3値のラジオUI（DBA風ボタン、選択で塗り潰し）
+- [x] 「要素を確定」前は評価UIを無効化（視覚的にも半透明）
+- [x] 送信 → `/api/generate` → レポ表示（常時エリアを確保）
+- [x] PNG保存(html2canvas)、PDF保存(jsPDF) + ヘッダON/OFF
+- [x] TXT/Markdown ダウンロード追加
+- [x] 匿名化トグル（伏字送信）
+- [x] ファイル名規則 `DPR_<name>_YYYYMMDD_HHmm.ext`
 
 ## 2) API
-- [ ] `/api/generate` 実装（no-store / サーバ間POST / タイムアウト・リトライ）
-- [ ] devログ最小（PII伏字）、prodはPIIログ禁止
+- [x] `/api/generate` 実装（no-store / サーバ間POST / 55s Abort）
+- [x] devログ最小（PII伏字）、prodはPIIログ禁止
 
 ## 3) n8n
 - [ ] Webhook(in)→Function(検証)→LLM→Webhook(res)
@@ -23,9 +29,11 @@
 
 ## 4) 受け入れテスト（PoC）
 - [ ] 代表データで1往復（60秒以内）
-- [ ] PNG/PDF保存が動く
+- [ ] PNG/PDF/TXT/MD保存が動く
 - [ ] 匿名化トグルの動作確認
+- [ ] 「要素確定」前後のUI状態が正しく切り替わる
 
 ## 5) ドキュメント（節目でのみ）
-- [ ] requirements.md をPoC完了で一度だけ更新
-- [ ] tech_design.md をPoC完了で一度だけ更新
+- [x] requirements.md を現状に合わせて更新
+- [x] tech_design.md を現状に合わせて更新
+- [ ] 運用開始時にREADMEへユーザー向け手順を追加
