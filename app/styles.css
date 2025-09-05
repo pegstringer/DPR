@@ -19,10 +19,13 @@
   }
   
   .container {
-    max-width: 960px;
+    max-width: 1200px;
     margin: 24px auto 48px;
     padding: 0 16px;
   }
+  
+  .page-header h1 { font-size: 26px; }
+  .page-header .note { margin-top: 4px; }
   
   h1 { margin: 0 0 8px; font-size: 24px; }
   .note { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
@@ -63,6 +66,7 @@
   }
   
   .items { display: grid; gap: 12px; }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   
   .item-card {
     border: 1px solid var(--border);
@@ -116,6 +120,8 @@
     align-items: center;
     margin-top: 12px;
   }
+  .actions-center { justify-content: center; }
+  .actions-only { padding-top: 12px; padding-bottom: 16px; }
   
   .btn {
     border: 0;
@@ -128,9 +134,11 @@
   
   .btn.primary { background: var(--primary); color: var(--primary-fg); }
   .btn.secondary { background: #eef2ff; color: #1e3a8a; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
   
   .spinner { color: var(--muted); font-size: 14px; }
   .hidden { display: none !important; }
+  .muted { color: var(--muted); }
   
   .report {
     white-space: pre-wrap;
@@ -147,4 +155,10 @@
     outline-offset: 1px;
     border-radius: 8px;
   }
+
+  /* コンパクトな要素カードで9個を画面に収めやすく */
+  .item-card { padding: 10px; }
+  .item-head input[type="text"] { height: 36px; }
+  .group { margin-top: 6px; padding-top: 6px; }
+  .radio-row { gap: 12px; }
   

@@ -1,6 +1,7 @@
 (() => {
     const itemsContainer = document.getElementById("itemsContainer");
     const addItemBtn = document.getElementById("addItemBtn");
+    const itemsCountEl = document.getElementById("itemsCount");
     const submitBtn = document.getElementById("submitBtn");
     const spinner = document.getElementById("spinner");
     const reportCard = document.getElementById("result-card");
@@ -8,7 +9,7 @@
     const copyBtn = document.getElementById("copyBtn");
     const saveFormPngBtn = document.getElementById("saveFormPngBtn");
     const saveReportPdfBtn = document.getElementById("saveReportPdfBtn");
-    const formCard = document.getElementById("form-card");
+    const formSections = document.getElementById("form-sections");
   
     const targetNameEl = document.getElementById("targetName");
     const workSummaryEl = document.getElementById("workSummary");
@@ -50,9 +51,9 @@
         <div class="group">
           <div>傾向評価（3値）</div>
           <div class="radio-row">
-            <label><input type="radio" name="${idBase}-three" value="良くなっている" /> 良くなっている</label>
-            <label><input type="radio" name="${idBase}-three" value="変わらない" /> 変わらない</label>
-            <label><input type="radio" name="${idBase}-three" value="悪くなっている" /> 悪くなっている</label>
+            <label><input type="radio" name="${idBase}-three" value="改善↑" /> 改善↑</label>
+            <label><input type="radio" name="${idBase}-three" value="維持→" /> 維持→</label>
+            <label><input type="radio" name="${idBase}-three" value="悪化↓" /> 悪化↓</label>
           </div>
         </div>
       `;
@@ -61,9 +62,23 @@
       wrapper.querySelector(".remove-btn").addEventListener("click", () => {
         if (itemsContainer.children.length <= 1) return; // 最低1件は維持
         wrapper.remove();
+        updateItemsCounter();
       });
-  
+
       return wrapper;
+    }
+
+    function updateItemsCounter() {
+      const count = itemsContainer.children.length;
+      if (itemsCountEl) itemsCountEl.textContent = `(${count}/9)`;
+      // 追加ボタン制御
+      if (count >= 9) {
+        addItemBtn.disabled = true;
+        addItemBtn.textContent = "最大9要素";
+      } else {
+        addItemBtn.disabled = false;
+        addItemBtn.textContent = "＋ 要素を追加";
+      }
     }
   
     function collectPayload() {
@@ -155,7 +170,7 @@
     }
   
     async function saveFormAsPng() {
-      const node = formCard;
+      const node = formSections;
       // スクロール位置の影響を避ける
       const canvas = await html2canvas(node, { scale: 2, useCORS: true });
       const dataUrl = canvas.toDataURL("image/png");
@@ -206,11 +221,17 @@
     }
   
     function addItem() {
+      if (itemsContainer.children.length >= 9) {
+        updateItemsCounter();
+        return;
+      }
       itemsContainer.appendChild(createItemCard(itemsContainer.children.length));
+      updateItemsCounter();
     }
-  
+
     // 初期化：要素カード1枚
     addItem();
+    updateItemsCounter();
     // イベント
     addItemBtn.addEventListener("click", addItem);
     submitBtn.addEventListener("click", generateReport);
