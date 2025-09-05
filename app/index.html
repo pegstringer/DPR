@@ -84,17 +84,17 @@
         </section>
 
         <!-- アクション（入力欄と切り離し） -->
-        <section id="actions-card" class="card actions-only">
-          <div class="actions actions-center">
-            <button id="submitBtn" class="btn primary" type="button">AIレポート生成</button>
-            <span id="spinner" class="spinner hidden">生成中…</span>
-          </div>
-        </section>
+        <!-- ボタンはレポートカード内へ移動しました -->
       </div>
 
       <!-- 出力 -->
       <section id="result-card" class="card">
         <h2 class="visually-hidden">AIレポート</h2>
+        <div class="actions" style="margin-bottom: 12px;">
+          <button id="submitBtn" class="btn primary" type="button">AIレポート生成</button>
+          <span class="note-inline">※ サーバ保存はしません。ブラウザを閉じると消えます。</span>
+          <span id="spinner" class="spinner hidden">生成中…</span>
+        </div>
         <pre id="reportText" class="report"></pre>
 
         <div class="actions">

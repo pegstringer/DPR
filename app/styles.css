@@ -59,6 +59,7 @@
   
   h1 { margin: 0 0 8px; font-size: 24px; }
   .note { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .note-inline { color: var(--muted); font-size: 13px; margin-left: 12px; }
   
   .card {
     background: var(--card);
