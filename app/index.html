@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>DPR - Digital Performance Review</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css" />
     <!-- ライブラリ（保存用） -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -11,25 +15,29 @@
     <script defer src="./main.js"></script>
   </head>
   <body>
+    <!-- ヒーロー（DBA風のグラデ＋中央配置） -->
+    <header class="hero">
+      <h1>DPR（デジタルパフォーマンスレビュー）</h1>
+      <p class="subtitle">対象者の業務状況を9つの要素で素早く評価</p>
+      <p class="note note-abs">※ サーバ保存はしません。ブラウザを閉じると消えます。</p>
+    </header>
     <main class="container">
-      <header class="page-header">
-        <h1>DPR（デジタルパフォーマンスレビュー）</h1>
-        <p class="note">※ サーバ保存はしません。ブラウザを閉じると消えます。</p>
-      </header>
 
       <!-- 入力ブロック：対象者名 / 業務 / オプション -->
       <div id="form-sections">
         <section id="input-card" class="card">
           <h2>対象情報</h2>
 
-          <div class="field">
-            <label for="targetName">対象者名（仮名可）</label>
-            <input id="targetName" type="text" placeholder="例：山田さん" />
-          </div>
+          <div class="field-row two-col">
+            <div class="field">
+              <label for="targetName">対象者名（仮名可）</label>
+              <input id="targetName" type="text" placeholder="例：山田さん" />
+            </div>
 
-          <div class="field">
-            <label for="workSummary">業務内容（1行）</label>
-            <input id="workSummary" type="text" placeholder="例：プロジェクトAの進行" />
+            <div class="field">
+              <label for="workSummary">業務内容（1行）</label>
+              <input id="workSummary" type="text" placeholder="例：プロジェクトAの進行" />
+            </div>
           </div>
 
           <div class="options-row">
@@ -64,17 +72,21 @@
       </div>
 
       <!-- 出力 -->
-      <section id="result-card" class="card hidden">
+      <section id="result-card" class="card">
         <h2>AIレポート</h2>
         <pre id="reportText" class="report"></pre>
 
         <div class="actions">
+          <select id="downloadFormat" class="select">
+            <option value="pdf">PDF</option>
+            <option value="txt">TXT</option>
+            <option value="md">Markdown</option>
+          </select>
+          <button id="downloadBtn" class="btn secondary" type="button">ダウンロード</button>
           <button id="copyBtn" class="btn secondary" type="button">テキストをコピー</button>
           <button id="saveFormPngBtn" class="btn secondary" type="button">入力画面をPNG保存</button>
-          <button id="saveReportPdfBtn" class="btn secondary" type="button">レポートをPDF保存</button>
         </div>
       </section>
     </main>
   </body>
 </html>
-

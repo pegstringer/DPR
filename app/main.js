@@ -8,7 +8,8 @@
     const reportText = document.getElementById("reportText");
     const copyBtn = document.getElementById("copyBtn");
     const saveFormPngBtn = document.getElementById("saveFormPngBtn");
-    const saveReportPdfBtn = document.getElementById("saveReportPdfBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const downloadFormatEl = document.getElementById("downloadFormat");
     const formSections = document.getElementById("form-sections");
   
     const targetNameEl = document.getElementById("targetName");
@@ -17,6 +18,18 @@
     const pdfHeaderEl = document.getElementById("pdfHeader");
   
     const placeholderPool = ["期日管理", "コミュニケーション", "方針理解", "スキル", "興味関心"];
+    const accentColors = [
+      "#2563eb", // blue
+      "#22c55e", // green
+      "#f59e0b", // amber
+      "#a855f7", // purple
+      "#ef4444", // red
+      "#14b8a6", // teal
+      "#9333ea", // violet
+      "#3b82f6", // sky
+      "#eab308"  // yellow
+    ];
+    let accentIndex = 0;
   
     function randomPlaceholder() {
       const i = Math.floor(Math.random() * placeholderPool.length);
@@ -28,32 +41,47 @@
       const first = name.trim().charAt(0) || "";
       return first ? `${first}***` : "***";
     }
+
+    function getFileBaseName() {
+      const nameRaw = anonymizeEl.checked ? maskName(targetNameEl.value) : (targetNameEl.value || "無題");
+      const safeName = String(nameRaw).replace(/[\\/:*?"<>|\s]+/g, "_");
+      const dt = new Date();
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      const hh = String(dt.getHours()).padStart(2, "0");
+      const mm = String(dt.getMinutes()).padStart(2, "0");
+      return `DPR_${safeName}_${y}${m}${d}_${hh}${mm}`;
+    }
   
     function createItemCard(index) {
       const idBase = `item-${Date.now()}-${index}`;
       const wrapper = document.createElement("div");
       wrapper.className = "item-card";
+      const color = accentColors[accentIndex % accentColors.length];
+      accentIndex += 1;
+      wrapper.style.setProperty("--accent", color);
   
       wrapper.innerHTML = `
         <div class="item-head">
-          <input type="text" class="item-label" placeholder="${randomPlaceholder()}" />
+          <input type="text" class="item-label" placeholder="例：${randomPlaceholder()}" />
           <button type="button" class="remove-btn" aria-label="この要素を削除">🗑</button>
         </div>
-  
+
         <div class="group">
-          <div>現状評価（2値）</div>
+          <div class="group-title">現状評価</div>
           <div class="radio-row">
-            <label><input type="radio" name="${idBase}-two" value="十分" /> 十分</label>
-            <label><input type="radio" name="${idBase}-two" value="不十分" /> 不十分</label>
+            <label><input type="radio" name="${idBase}-two" value="十分" />十分</label>
+            <label><input type="radio" name="${idBase}-two" value="不十分" />不十分</label>
           </div>
         </div>
-  
+
         <div class="group">
-          <div>傾向評価（3値）</div>
+          <div class="group-title">傾向評価</div>
           <div class="radio-row">
-            <label><input type="radio" name="${idBase}-three" value="改善↑" /> 改善↑</label>
-            <label><input type="radio" name="${idBase}-three" value="維持→" /> 維持→</label>
-            <label><input type="radio" name="${idBase}-three" value="悪化↓" /> 悪化↓</label>
+            <label><input type="radio" name="${idBase}-three" value="改善↑" />改善↑</label>
+            <label><input type="radio" name="${idBase}-three" value="維持→" />維持→</label>
+            <label><input type="radio" name="${idBase}-three" value="悪化↓" />悪化↓</label>
           </div>
         </div>
       `;
@@ -176,7 +204,7 @@
       const dataUrl = canvas.toDataURL("image/png");
       const link = document.createElement("a");
       link.href = dataUrl;
-      link.download = `DPR_input_${Date.now()}.png`;
+      link.download = `${getFileBaseName()}_input.png`;
       link.click();
     }
   
@@ -217,7 +245,25 @@
         cursorY += lineHeight;
       });
   
-      doc.save(`DPR_report_${Date.now()}.pdf`);
+      doc.save(`${getFileBaseName()}.pdf`);
+    }
+
+    function saveReportAsText(ext) {
+      const text = reportText.textContent || "";
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${getFileBaseName()}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadReport() {
+      const fmt = (downloadFormatEl && downloadFormatEl.value) || "pdf";
+      if (fmt === "pdf") return saveReportAsPdf();
+      if (fmt === "txt") return saveReportAsText("txt");
+      if (fmt === "md") return saveReportAsText("md");
     }
   
     function addItem() {
@@ -244,6 +290,6 @@
       }
     });
     saveFormPngBtn.addEventListener("click", saveFormAsPng);
-    saveReportPdfBtn.addEventListener("click", saveReportAsPdf);
+    if (downloadBtn) downloadBtn.addEventListener("click", downloadReport);
   })();
   
