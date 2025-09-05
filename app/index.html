@@ -25,8 +25,13 @@
 
       <!-- 入力ブロック：対象者名 / 業務 / オプション -->
       <div id="form-sections">
+        <!-- Step 1: 入力 ガイドバンド -->
+        <section class="guide-band" aria-label="手順1">
+          <div class="guide-item"><span class="num-badge">1</span><span class="guide-text">評価したい「人」と「仕事」を入力してください。</span></div>
+        </section>
+
         <section id="input-card" class="card">
-          <h2>評価したい「人」と「仕事」を入力してください</h2>
+          <h2 class="visually-hidden">対象情報</h2>
 
           <div class="field-row two-col">
             <div class="field">
@@ -53,20 +58,29 @@
           </div>
         </section>
 
+        <!-- Step 2 & 3: 要素/評価 ガイドバンド -->
+        <section class="guide-band" aria-label="手順2-3">
+          <div class="guide-item"><span class="num-badge">2</span><span class="guide-text">対象者を評価するのに必要な「要素」を追加・入力し、揃ったら「要素を確定」ボタンを押してください。</span></div>
+          <div class="guide-item"><span class="num-badge">3</span><span class="guide-text">各要素の評価に応じて、現状評価と傾向評価のボタンを押してください。</span></div>
+          <p class="guide-note">※ 「要素を確定」するまで評価ボタンは押せません</p>
+        </section>
+
         <!-- 要素ブロック：横に増やす、3列で折り返し、最大9 -->
         <section id="elements-card" class="card">
           <div class="items-header">
-            <div class="items-title">
-              <p class="instruction"><strong>1.</strong> 対象者を評価するのに必要な「要素」を追加・入力し、揃ったら「要素を確定」ボタンを押してください。</p>
-              <p class="instruction"><strong>2.</strong> 各要素の評価に応じて、現状評価と傾向評価のボタンを押してください。</p>
-            </div>
+            <h2 class="visually-hidden">要素</h2>
             <div class="items-actions">
-              <span id="itemsCount" class="muted">(0/9)</span>
+              <span id="itemsCount" class="count-badge">(0/9)</span>
               <button id="addItemBtn" class="btn secondary" type="button">＋ 要素を追加</button>
               <button id="lockItemsBtn" class="btn outline" type="button">要素を確定</button>
             </div>
           </div>
           <div id="itemsContainer" class="items grid-3"></div>
+        </section>
+
+        <!-- Step 4: 生成 ガイドバンド -->
+        <section class="guide-band" aria-label="手順4">
+          <div class="guide-item"><span class="num-badge">4</span><span class="guide-text">AIレポート生成を押して結果を表示・保存します。</span></div>
         </section>
 
         <!-- アクション（入力欄と切り離し） -->
@@ -80,7 +94,7 @@
 
       <!-- 出力 -->
       <section id="result-card" class="card">
-        <h2>AIレポート</h2>
+        <h2 class="visually-hidden">AIレポート</h2>
         <pre id="reportText" class="report"></pre>
 
         <div class="actions">
