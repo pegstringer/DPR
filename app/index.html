@@ -18,7 +18,7 @@
     <!-- ヒーロー（DBA風のグラデ＋中央配置） -->
     <header class="hero">
       <h1>DPR（デジタルパフォーマンスレビュー）</h1>
-      <p class="subtitle">対象者の業務状況を9つの要素で素早く評価</p>
+      <p class="subtitle">対象者の業務状況をデジタル思考で素早く評価</p>
       <p class="note note-abs">※ サーバ保存はしません。ブラウザを閉じると消えます。</p>
     </header>
     <main class="container">
@@ -26,7 +26,7 @@
       <!-- 入力ブロック：対象者名 / 業務 / オプション -->
       <div id="form-sections">
         <section id="input-card" class="card">
-          <h2>対象情報</h2>
+          <h2>評価したい「人」と「仕事」を入力してください</h2>
 
           <div class="field-row two-col">
             <div class="field">
@@ -56,8 +56,15 @@
         <!-- 要素ブロック：横に増やす、3列で折り返し、最大9 -->
         <section id="elements-card" class="card">
           <div class="items-header">
-            <h2>要素 <span id="itemsCount" class="muted">(0/9)</span></h2>
-            <button id="addItemBtn" class="btn secondary" type="button">＋ 要素を追加</button>
+            <div class="items-title">
+              <p class="instruction"><strong>1.</strong> 対象者を評価するのに必要な「要素」を追加・入力し、揃ったら「要素を確定」ボタンを押してください。</p>
+              <p class="instruction"><strong>2.</strong> 各要素の評価に応じて、現状評価と傾向評価のボタンを押してください。</p>
+            </div>
+            <div class="items-actions">
+              <span id="itemsCount" class="muted">(0/9)</span>
+              <button id="addItemBtn" class="btn secondary" type="button">＋ 要素を追加</button>
+              <button id="lockItemsBtn" class="btn outline" type="button">要素を確定</button>
+            </div>
           </div>
           <div id="itemsContainer" class="items grid-3"></div>
         </section>

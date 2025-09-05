@@ -101,11 +101,15 @@
   .checkbox { font-size: 14px; color: var(--text); }
   
   .items-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 12px 0 6px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 12px;
+    margin: 12px 0 10px;
   }
+  .items-title { line-height: 1.5; }
+  .instruction { margin: 0; font-size: 14px; color: var(--muted); }
+  .items-actions { display: flex; align-items: center; gap: 8px; }
   
   .items { display: grid; gap: 12px; }
   .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -190,6 +194,7 @@
     color: #fff;
     border-color: var(--primary);
   }
+  .radio-row.disabled { opacity: .5; pointer-events: none; }
   
   .actions {
     display: flex;
@@ -213,6 +218,8 @@
   .btn.primary { background: var(--primary); color: var(--primary-fg); }
   .btn.primary:hover { background: var(--primary-600); }
   .btn.secondary { background: #eef2ff; color: #1e3a8a; }
+  .btn.outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); box-shadow: none; }
+  .btn.outline:disabled { color: #9ca3af; border-color: #cbd5e1; }
   .btn:disabled { opacity: 0.6; cursor: not-allowed; }
   
   .spinner { color: var(--muted); font-size: 14px; }
@@ -241,6 +248,7 @@
     outline-offset: 1px;
     border-radius: 8px;
   }
+  input:disabled { background: #f3f4f6; color: #6b7280; }
 
   /* コンパクトな要素カードで9個を画面に収めやすく */
   .item-card { padding: 10px; }

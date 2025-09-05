@@ -1,6 +1,7 @@
 (() => {
     const itemsContainer = document.getElementById("itemsContainer");
     const addItemBtn = document.getElementById("addItemBtn");
+    const lockItemsBtn = document.getElementById("lockItemsBtn");
     const itemsCountEl = document.getElementById("itemsCount");
     const submitBtn = document.getElementById("submitBtn");
     const spinner = document.getElementById("spinner");
@@ -30,6 +31,7 @@
       "#eab308"  // yellow
     ];
     let accentIndex = 0;
+    let itemsLocked = false; // 要素確定前はfalse
   
     function randomPlaceholder() {
       const i = Math.floor(Math.random() * placeholderPool.length);
@@ -70,18 +72,18 @@
 
         <div class="group">
           <div class="group-title">現状評価</div>
-          <div class="radio-row">
-            <label><input type="radio" name="${idBase}-two" value="十分" />十分</label>
-            <label><input type="radio" name="${idBase}-two" value="不十分" />不十分</label>
+          <div class="radio-row ${itemsLocked ? "" : "disabled"}">
+            <label><input ${itemsLocked ? "" : "disabled"} type="radio" name="${idBase}-two" value="十分" />十分</label>
+            <label><input ${itemsLocked ? "" : "disabled"} type="radio" name="${idBase}-two" value="不十分" />不十分</label>
           </div>
         </div>
 
         <div class="group">
           <div class="group-title">傾向評価</div>
-          <div class="radio-row">
-            <label><input type="radio" name="${idBase}-three" value="改善↑" />改善↑</label>
-            <label><input type="radio" name="${idBase}-three" value="維持→" />維持→</label>
-            <label><input type="radio" name="${idBase}-three" value="悪化↓" />悪化↓</label>
+          <div class="radio-row ${itemsLocked ? "" : "disabled"}">
+            <label><input ${itemsLocked ? "" : "disabled"} type="radio" name="${idBase}-three" value="改善↑" />改善↑</label>
+            <label><input ${itemsLocked ? "" : "disabled"} type="radio" name="${idBase}-three" value="維持→" />維持→</label>
+            <label><input ${itemsLocked ? "" : "disabled"} type="radio" name="${idBase}-three" value="悪化↓" />悪化↓</label>
           </div>
         </div>
       `;
@@ -96,13 +98,22 @@
       return wrapper;
     }
 
+    function setEvaluationEnabled(enabled) {
+      const rows = itemsContainer.querySelectorAll('.radio-row');
+      rows.forEach(row => {
+        row.classList.toggle('disabled', !enabled);
+        const inputs = row.querySelectorAll('input[type="radio"]');
+        inputs.forEach(r => r.disabled = !enabled);
+      });
+    }
+
     function updateItemsCounter() {
       const count = itemsContainer.children.length;
       if (itemsCountEl) itemsCountEl.textContent = `(${count}/9)`;
       // 追加ボタン制御
-      if (count >= 9) {
+      if (itemsLocked || count >= 9) {
         addItemBtn.disabled = true;
-        addItemBtn.textContent = "最大9要素";
+        addItemBtn.textContent = itemsLocked ? "要素確定済み" : "最大9要素";
       } else {
         addItemBtn.disabled = false;
         addItemBtn.textContent = "＋ 要素を追加";
@@ -267,6 +278,7 @@
     }
   
     function addItem() {
+      if (itemsLocked) return; // 確定後は追加不可
       if (itemsContainer.children.length >= 9) {
         updateItemsCounter();
         return;
@@ -275,11 +287,47 @@
       updateItemsCounter();
     }
 
+    function lockItems() {
+      if (itemsLocked) return;
+      const itemCards = Array.from(itemsContainer.children);
+      if (itemCards.length === 0) {
+        alert('要素を1つ以上追加してください');
+        return;
+      }
+      // すべてのラベルが入力されているか検証
+      let ok = true;
+      itemCards.forEach(card => {
+        const labelEl = card.querySelector('.item-label');
+        if (!labelEl.value.trim()) {
+          labelEl.classList.add('invalid');
+          ok = false;
+        }
+      });
+      if (!ok) {
+        alert('空の要素名があります。全て入力してください。');
+        return;
+      }
+
+      itemsLocked = true;
+      // 入力のロック、削除ボタンを隠す
+      itemCards.forEach(card => {
+        const labelEl = card.querySelector('.item-label');
+        const delBtn = card.querySelector('.remove-btn');
+        if (labelEl) labelEl.disabled = true;
+        if (delBtn) delBtn.style.display = 'none';
+      });
+      if (addItemBtn) addItemBtn.disabled = true;
+      if (lockItemsBtn) lockItemsBtn.disabled = true;
+      setEvaluationEnabled(true);
+    }
+
     // 初期化：要素カード1枚
     addItem();
     updateItemsCounter();
+    setEvaluationEnabled(false); // 確定までは評価不可
     // イベント
     addItemBtn.addEventListener("click", addItem);
+    if (lockItemsBtn) lockItemsBtn.addEventListener('click', lockItems);
     submitBtn.addEventListener("click", generateReport);
     copyBtn.addEventListener("click", async () => {
       try {
