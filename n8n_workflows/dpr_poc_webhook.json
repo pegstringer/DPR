@@ -1,59 +1,149 @@
 {
-    "name": "DPR PoC Webhook (placeholder)",
-    "nodes": [
-      {
-        "parameters": {
-          "path": "REPLACE_WITH_YOUR_WEBHOOK_PATH",
-          "responseMode": "onReceived"
-        },
-        "id": "WebhookIn",
-        "name": "Webhook (In)",
-        "type": "n8n-nodes-base.webhook",
-        "typeVersion": 1,
-        "position": [100, 300]
+  "name": "DPR PoC Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "/dpr-poc",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "=http://127.0.0.1:5500,http://localhost:5500",
+          "rawBody": false
+        }
       },
-      {
-        "parameters": {
-          "functionCode": "const b = items[0].json;\n// ここでバリデ・整形（必要なら）\nreturn [{ json: b }];"
-        },
-        "id": "FnValidate",
-        "name": "Function (Validate)",
-        "type": "n8n-nodes-base.function",
-        "typeVersion": 1,
-        "position": [320, 300]
+      "id": "WebhookIn",
+      "name": "DPR-Webhook-Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// DPR JSON検証・前処理 Code Node\nconst webhookData = $input.all()[0].json;\nconst input = webhookData.body || webhookData;\n\nfunction bad(msg){ throw new Error('[DPR] ' + msg); }\n\nconst targetName = String(input.targetName || '').trim();\nconst workSummary = String(input.workSummary || '').trim();\nconst arr = Array.isArray(input.items) ? input.items : [];\n\nif (!workSummary) bad('workSummary is required');\nif (arr.length < 1) bad('items must be >= 1');\nif (arr.length > 9) bad('items must be <= 9');\n\nconst normItems = arr.map((it, idx) => {\n  const label = String(it.label || '').trim();\n  const two = String(it.two || '').trim();\n  const three = String(it.three || '').trim();\n  if (!label || !two || !three) bad(`item[${idx}] missing fields`);\n  return { label, two, three };\n});\n\nconst lines = normItems.map((it, i) => `${i+1}. ${it.label} | 現状: ${it.two} | 傾向: ${it.three}`).join('\\n');\n\nconst systemMessage = `あなたは日本語で出力するアナリスト。短時間レビュー用に以下の構成で簡潔に書く。\n- 観測: 入力の各要素ごとに1〜2行で事実ベースに\n- 示唆: 改善余地や強みを端的に\n- 次に考える観点: 実行可能な打ち手/確認事項を箇条書きで3〜5個\nトーンは丁寧で断定を避け、過度な憶測や個人情報の露出を避ける。`;\n\nconst subject = targetName || '（無題）';\nconst userText = `対象者: ${subject}\n業務概要: ${workSummary}\n要素一覧:\n${lines}\n\n出力要件:\n- セクション見出し「観測」「示唆」「次に考える観点」を含む\n- 箇条書きは・で始める\n- 余計な前置きや免責は不要`;\n\nreturn [{ json: { systemMessage, userText } }];"
       },
-      {
-        "parameters": {
-          "mode": "chat",
-          "systemMessage": "あなたは評価を要約するアシスタントです。次のJSONを読み、日本語で「1) 観測 2) 示唆 3) 次に考える観点」の順に簡潔に出力してください。断定は避け、材料提供に徹してください。",
-          "inputType": "json",
-          "jsonOutput": "report"
-        },
-        "id": "LLM",
-        "name": "LLM (placeholder)",
-        "type": "custom.llm",
-        "typeVersion": 1,
-        "position": [540, 300]
+      "id": "Preprocess",
+      "name": "DPR-JSON-Processor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -140,
+        360
+      ],
+      "continueOnFail": false
+    },
+    {
+      "parameters": {
+        "agent": "conversationalAgent",
+        "promptType": "define",
+        "text": "={{ $json.userText }}",
+        "options": {
+          "systemMessage": "={{ $json.systemMessage }}",
+          "maxIterations": 1
+        }
       },
-      {
-        "parameters": {
-          "responseBody": "={{ {\"report\": $json[\"report\"] || \"\"} }}"
-        },
-        "id": "WebhookResp",
-        "name": "Webhook (Response)",
-        "type": "n8n-nodes-base.respondToWebhook",
-        "typeVersion": 1,
-        "position": [760, 300]
+      "id": "Agent",
+      "name": "DPR-AI-Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        160,
+        360
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 900
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        160,
+        140
+      ],
+      "id": "OpenAIChatModel",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "openai_account",
+          "name": "OpenAI API"
+        }
       }
-    ],
-    "connections": {
-      "Webhook (In)": { "main": [[{ "node": "Function (Validate)", "type": "main", "index": 0 }]] },
-      "Function (Validate)": { "main": [[{ "node": "LLM (placeholder)", "type": "main", "index": 0 }]] },
-      "LLM (placeholder)": { "main": [[{ "node": "Webhook (Response)", "type": "main", "index": 0 }]] }
     },
-    "settings": {
-      "saveExecutionProgress": false
+    {
+      "parameters": {
+        "jsCode": "// AI出力を { report } に整形\nconst ai = $input.all()[0].json;\nconst text = ai.output || ai.text || ai.response || ai.content || '';\nreturn [{ json: { report: text || '(レポート本文なし)' } }];"
+      },
+      "id": "Format",
+      "name": "DPR-Response-Formatter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        360
+      ]
     },
-    "version": 1
-  }
-  
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "Respond",
+      "name": "DPR-Response-Sender",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "DPR-Webhook-Receiver": {
+      "main": [
+        [
+          { "node": "DPR-JSON-Processor", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "DPR-JSON-Processor": {
+      "main": [
+        [
+          { "node": "DPR-AI-Agent", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          { "node": "DPR-AI-Agent", "type": "ai_languageModel", "index": 0 }
+        ]
+      ]
+    },
+    "DPR-AI-Agent": {
+      "main": [
+        [
+          { "node": "DPR-Response-Formatter", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "DPR-Response-Formatter": {
+      "main": [
+        [
+          { "node": "DPR-Response-Sender", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "meta": { "instanceId": "dpr-poc" },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
