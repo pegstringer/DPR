@@ -46,12 +46,45 @@ export default async function handler(req, res) {
         throw new Error(`n8n upstream error ${upstream.status}: ${text}`);
       }
   
-      const data = await upstream.json().catch(() => ({}));
-  
+      const contentType = upstream.headers.get("content-type") || "";
+      let payload;
+      if (contentType.includes("application/json")) {
+        payload = await upstream.json().catch(() => ({}));
+      } else {
+        // テキスト等に対応
+        payload = await upstream.text().catch(() => "");
+      }
+
+      // 上流の様々な形式に対応して report を抽出
+      const getFirstNonEmptyString = (arr) => arr.find((v) => typeof v === "string" && v.trim().length > 0) || "";
+      const pickReport = (obj) => {
+        if (!obj || typeof obj !== "object") return "";
+        const candidate = getFirstNonEmptyString([
+          obj.report,
+          obj.output,
+          obj.formatted,
+          obj.text,
+          obj.response,
+          obj.content,
+        ]);
+        return candidate.trim();
+      };
+
+      let report = "";
+      if (typeof payload === "string") {
+        report = payload.trim();
+      } else if (Array.isArray(payload)) {
+        for (const el of payload) {
+          if (typeof el === "string" && el.trim()) { report = el.trim(); break; }
+          const cand = pickReport(el);
+          if (cand) { report = cand; break; }
+        }
+      } else {
+        report = pickReport(payload);
+      }
+
       res.setHeader("Cache-Control", "no-store");
-      return res.status(200).json({
-        report: typeof data?.report === "string" ? data.report : "",
-      });
+      return res.status(200).json({ report });
     } catch (err) {
       console.error("[DPR] API error:", err?.message || err);
       res.setHeader("Cache-Control", "no-store");

@@ -40,7 +40,7 @@
         "promptType": "define",
         "text": "={{`対象者: ${$json.subject}\n業務概要: ${$json.workSummary}\n${$json.statsText}\n${$json.focusText}\n\n要素一覧:\n${$json.lines}`}}",
         "options": {
-          "systemMessage": "あなたは日本語で出力するビジネスアナリスト。入力の要素は既に一覧化されているため、同じ内容の逐条列挙は避け、全体傾向と相互作用に基づく洞察を短時間レビュー向けにまとめる。\n出力は次の構成に厳密に従い、プレーンテキストのみで返すこと。JSON/CSV/YAML/Markdownコードブロックや { } [ ] : , \" などの記号で構造化しない。\n【概要】→1〜2行、【観測】→2〜4行、【相互作用の仮説】→2〜4行、【示唆】→最大3点、【次に考える観点】→優先度順に5項目（各1行、先頭は・）。\nルール: 丁寧で簡潔、断定を避ける、曖昧表現を避ける、個人情報や憶測を盛り込まない。箇条書きは必ず「・」で始める。",
+          "systemMessage": "あなたは日本語で出力するビジネスアナリスト。入力の要素は既に一覧化されているため、同じ内容の逐条列挙は避け、全体傾向と相互作用に基づく洞察を短時間レビュー向けにまとめる。\n出力は次の構成に厳密に従い、プレーンテキストのみで返すこと。JSON等の構造化表現（波括弧/角括弧/コロン/カンマ/二重引用符）を使わない。\n【概要】→1〜2行、【観測】→2〜4行、【相互作用の仮説】→2〜4行、【示唆】→最大3点、【次に考える観点】→優先度順に5項目（各1行、先頭は・）。\nルール: 丁寧で簡潔、断定を避ける、曖昧表現を避ける、個人情報や憶測を盛り込まない。箇条書きは必ず「・」で始める。",
           "maxIterations": 1
         }
       },
@@ -78,7 +78,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// AI出力を { report } に整形。\n// JSONで返ってきた場合はプレーンテキストに変換してから返す。\nconst ai = $input.all()[0].json || {};\nlet text = ai.output || ai.text || ai.response || ai.content || '';\nlet out = text;\ntry {\n  const parsed = typeof text === 'string' ? JSON.parse(text) : (typeof text === 'object' ? text : null);\n  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {\n    const order = ['概要','観測','相互作用の仮説','示唆','次に考える観点'];\n    const used = new Set();\n    const sections = [];\n    function toLines(v){\n      if (Array.isArray(v)) return v.map(x => '・' + String(x).replace(/^・?/, ''));\n      if (typeof v === 'object' && v) return Object.entries(v).map(([k,val]) => '・' + k + ': ' + String(val));\n      return [String(v)];\n    }\n    for (const k of order) { if (k in parsed) { sections.push('【' + k + '】\n' + toLines(parsed[k]).join('\\n')); used.add(k);} }\n    for (const [k,v] of Object.entries(parsed)) { if (!used.has(k)) { sections.push('【' + k + '】\n' + toLines(v).join('\\n')); } }\n    out = sections.join('\n\n');\n  }\n} catch (e) { /* not JSON */ }\nreturn [{ json: { report: out || '(レポート本文なし)' } }];"
+        "jsCode": "// AI出力を { report } に整形。\n// JSON等で返ってきた場合はプレーンテキストに変換してから返す。\nconst ai = $input.all()[0].json || {};\nlet text = ai.output || ai.text || ai.response || ai.content || '';\nlet out = (typeof text === 'string') ? text : JSON.stringify(text);\ntry {\n  const parsed = typeof text === 'string' ? JSON.parse(text) : (typeof text === 'object' ? text : null);\n  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {\n    const order = ['概要','観測','相互作用の仮説','示唆','次に考える観点'];\n    const used = new Set();\n    const sections = [];\n    function toLines(v){\n      if (Array.isArray(v)) return v.map(x => '・' + String(x).replace(/^・?/, ''));\n      if (typeof v === 'object' && v) return Object.entries(v).map(([k,val]) => '・' + k + ': ' + String(val));\n      return [String(v)];\n    }\n    for (const k of order) { if (k in parsed) { sections.push('【' + k + '】\n' + toLines(parsed[k]).join('\\n')); used.add(k);} }\n    for (const [k,v] of Object.entries(parsed)) { if (!used.has(k)) { sections.push('【' + k + '】\n' + toLines(v).join('\\n')); } }\n    out = sections.join('\n\n');\n  }\n} catch (e) { /* not JSON */ }\nreturn [{ json: { report: out || '(レポート本文なし)' } }];"
       },
       "id": "Format",
       "name": "DPR-Response-Formatter",
