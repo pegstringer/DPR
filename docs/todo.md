@@ -3,7 +3,7 @@
 ## 0) セットアップ
 - [ ] `.codex/Agents.md` 配置
 - [ ] `.env.example` に N8N_WEBHOOK_URL を追記
-- [ ] `n8n_workflows/dpr_poc_webhook.json` をエクスポート配置（実運用はHostingerのn8n）
+- [ ] n8nワークフローをエクスポートし、`n8n_workflows/dpr_YYYYMMDD_HHmm.json` の形式で手動保存（例: `dpr_20250907_2219.json`）
 
 ## 1) フロント（優先）
 - [x] ヒーロー（グラデ/サブタイトル/注意文配置）

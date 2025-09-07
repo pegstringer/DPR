@@ -1,0 +1,201 @@
+{
+  "name": "DPR_backend",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "/dpr-poc",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "=http://127.0.0.1:5500,http://localhost:5500",
+          "rawBody": false
+        }
+      },
+      "id": "54f6ee43-d545-4f16-881b-cef672adff6d",
+      "name": "DPR-Webhook-Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        2144
+      ],
+      "webhookId": "7adbe25a-0a6a-476c-8ef7-3d34fc163c03"
+    },
+    {
+      "parameters": {
+        "jsCode": "// DPR JSON検証・前処理（データ整形のみ。プロンプト本文はAgent側）\nconst webhookData = $input.all()[0].json;\nconst input = webhookData.body || webhookData;\n\nfunction bad(msg){ throw new Error('[DPR] ' + msg); }\n\nconst subject = String(input.targetName || '').trim() || '（無題）';\nconst workSummary = String(input.workSummary || '').trim();\nconst items = Array.isArray(input.items) ? input.items : [];\n\nif (!workSummary) bad('workSummary is required');\nif (items.length < 1) bad('items must be >= 1');\nif (items.length > 9) bad('items must be <= 9');\n\nconst TWO = new Set(['十分','不十分']);\nconst THREE = new Set(['改善↑','維持→','悪化↓']);\n\nconst norm = items.map((it, idx) => {\n  const label = String(it.label || '').trim();\n  const two = String(it.two || '').trim();\n  const three = String(it.three || '').trim();\n  if (!label || !two || !three) bad(`item[${idx}] missing fields`);\n  if (!TWO.has(two)) bad(`item[${idx}].two unexpected: ${two}`);\n  if (!THREE.has(three)) bad(`item[${idx}].three unexpected: ${three}`);\n  return { label, two, three };\n});\n\nconst good = norm.filter(x => x.two === '十分').length;\nconst bads = norm.filter(x => x.two === '不十分').length;\nconst improving = norm.filter(x => x.three === '改善↑').length;\nconst stable = norm.filter(x => x.three === '維持→').length;\nconst worsening = norm.filter(x => x.three === '悪化↓').length;\n\nconst bothBadList = norm.filter(x => x.two === '不十分' && x.three === '悪化↓').map(x=>x.label);\nconst badList = norm.filter(x => x.two === '不十分').map(x=>x.label);\nconst worsenList = norm.filter(x => x.three === '悪化↓').map(x=>x.label);\n\nconst scored = norm.map(x => ({ label: x.label, score: (x.two === '不十分' ? 2 : 0) + (x.three === '悪化↓' ? 2 : x.three === '維持→' ? 0 : 1) }))\n  .sort((a,b)=>b.score-a.score);\nconst top3 = scored.slice(0,3).map(s=>s.label);\n\nconst lines = norm.map((it, i) => `${i+1}. ${it.label} | 現状: ${it.two} | 傾向: ${it.three}`).join('\\n');\nconst statsText = `集計: 現状=十分:${good} 不十分:${bads} / 傾向=改善:${improving} 維持:${stable} 悪化:${worsening}`;\nconst focusText = `注目要素: 不十分=[${badList.join('、')||'-'}] / 悪化=[${worsenList.join('、')||'-'}] / 両方=[${bothBadList.join('、')||'-'}] / 優先候補=[${top3.join('、')||'-'}]`;\n\nreturn [{ json: { subject, workSummary, lines, statsText, focusText } }];"
+      },
+      "id": "2dd34a66-3224-466e-a7e9-459c71d060ea",
+      "name": "DPR-JSON-Processor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "agent": "conversationalAgent",
+        "promptType": "define",
+        "text": "={{`対象者: ${$json.subject}\n業務概要: ${$json.workSummary}\n${$json.statsText}\n${$json.focusText}\n\n要素一覧:\n${$json.lines}`}}",
+        "options": {
+          "systemMessage": "=あなたは日本語で出力するビジネスアナリスト。入力の要素は既に一覧化されているため、同じ内容の逐条列挙は避け、全体傾向と相互作用に基づく洞察を短時間レビュー向けにまとめる。\n出力は次の構成に厳密に従い、プレーンテキストのみで返すこと。JSON等の構造化表現（波括弧/角括弧/コロン/カンマ/二重引用符）を使わない。\n【概要】→1〜2行、【観測】→2〜4行、【相互作用の仮説】→2〜4行、【示唆】→最大3点、【次に考える観点】→優先度順に5項目（各1行、先頭は・）。\n前提：各要素に優先順位はない。\nルール: 丁寧で簡潔、断定を避ける、曖昧表現を避ける、個人情報や憶測を盛り込まない。箇条書きは必ず「・」で始める。",
+          "maxIterations": 1
+        }
+      },
+      "id": "f403fdb8-1947-41dd-bc49-a49ecd8b7b67",
+      "name": "DPR-AI-Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        336,
+        2144
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxTokens": 900,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        160,
+        2384
+      ],
+      "id": "0eb358f2-1aa7-4fa7-86c9-826364eb7f69",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "O1rvic9MuIlS6kjr",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// DPR-Response-Formatter\n// 実行モード: Run once for all items\n// 入力の各 item.json にある parsed オブジェクト（なければ json 全体）を整形し、\n// item.json.formatted に「【見出し】\\n本文」をセクションごとに連結して格納します。\n\n// 1) セクションの並び順（必要に応じて変更してください）\nconst DEFAULT_SECTION_ORDER = [\n  'title',\n  'summary',\n  'details',\n  'considerations',\n  'risks',\n  'next_steps',\n  'notes',\n];\n\n// 2) 表示名のマッピング（任意。キーに対して日本語見出しを表示したい場合）\nconst LABELS = {\n  // title: 'タイトル',\n  // summary: '要約',\n  // details: '詳細',\n  // considerations: '考慮点',\n  // risks: 'リスク',\n  // next_steps: '次のアクション',\n  // notes: '補足',\n};\n\n// 3) 余りキー（並び順にないキー）も出力するか\nconst INCLUDE_UNORDERED = true;\n\n// 4) オブジェクトを JSON で出すときのインデント\nconst JSON_INDENT = 2;\n\n// （内部）order を items の先頭から推測\nfunction detectOrder(items) {\n  const first = items?.[0]?.json ?? {};\n  const candidates = ['order', 'sectionOrder', 'formatOrder', 'sections', 'orderKeys'];\n  for (const c of candidates) {\n    if (Array.isArray(first?.[c]) && first[c].every((v) => typeof v === 'string')) {\n      return first[c];\n    }\n  }\n  return DEFAULT_SECTION_ORDER;\n}\n\n// 値を文字列へ安全変換\nfunction valueToString(v) {\n  if (v === null || v === undefined) return '';\n  if (typeof v === 'string') return v.trim();\n  if (Array.isArray(v)) {\n    // 配列は各要素を文字列化して行で連結\n    return v.map((x) => String(x ?? '')).join('\\n').trim();\n  }\n  if (typeof v === 'object') {\n    try {\n      return JSON.stringify(v, null, JSON_INDENT);\n    } catch {\n      return String(v);\n    }\n  }\n  return String(v).trim();\n}\n\n// 出力除外キー（order 指定や内部用）\nconst EXCLUDE_KEYS_BASE = new Set([\n  'order',\n  'sectionOrder',\n  'formatOrder',\n  'sections',\n  'orderKeys',\n  'formatted',\n]);\n\nconst ORDER = detectOrder(items);\n\nconst out = items.map((item) => {\n  const json = item.json ?? {};\n  const source = (json.parsed && typeof json.parsed === 'object') ? json.parsed : json;\n\n  // 出力対象キーの算出\n  const exclude = new Set(EXCLUDE_KEYS_BASE);\n  const orderedKeys = ORDER.filter((k) => k in source);\n  let restKeys = [];\n  if (INCLUDE_UNORDERED) {\n    restKeys = Object.keys(source).filter((k) => !exclude.has(k) && !orderedKeys.includes(k));\n  }\n\n  const keys = [...orderedKeys, ...restKeys];\n\n  // セクション生成\n  const sections = [];\n  for (const k of keys) {\n    const raw = source[k];\n    const text = valueToString(raw);\n    if (!text) continue; // 空はスキップ\n\n    const label = LABELS[k] ?? k;\n    const section = `【${label}】\\n${text}`;\n    sections.push(section);\n  }\n\n  // 連結して formatted へ\n  const formatted = sections.join('\\n\\n');\n\n  return {\n    ...item,\n    json: {\n      ...json,\n      formatted,\n    },\n  };\n});\n\nreturn out;\n"
+      },
+      "id": "0c50062c-ecc5-4b9c-bc58-a6ba4ce00bd5",
+      "name": "DPR-Response-Formatter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "c44d7c93-670a-4353-83b0-aeb5cfa457d3",
+      "name": "DPR-Response-Sender",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        304,
+        2384
+      ],
+      "id": "e509935c-7d99-494b-991a-475cfd80808b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "fzvdsSMj6U78taK4",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "DPR-Webhook-Receiver": {
+      "main": [
+        [
+          {
+            "node": "DPR-JSON-Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DPR-JSON-Processor": {
+      "main": [
+        [
+          {
+            "node": "DPR-AI-Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "DPR-AI-Agent": {
+      "main": [
+        [
+          {
+            "node": "DPR-Response-Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DPR-Response-Formatter": {
+      "main": [
+        [
+          {
+            "node": "DPR-Response-Sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "DPR-AI-Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a76a074c-80f7-4070-8ca7-b8a335e12ccd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4c44cb0330d0525fec58be198a650527272a47e7d3e2b92620a9af3d1467035c"
+  },
+  "id": "lzC41ZNJ7UCUcfl9",
+  "tags": []
+}

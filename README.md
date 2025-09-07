@@ -60,4 +60,4 @@
 ## 注意
 - 開発（dev）では最小限のログ可（PIIは伏字）、本番（prod）はPIIログ禁止
 - APIレスポンスは `Cache-Control: no-store`
-- `n8n_workflows/dpr_poc_webhook.json` は**実運用のエクスポートJSONに置き換え**てください（リポジトリでは“権威”として管理）
+- n8n ワークフローの保存規則: `n8n_workflows/dpr_YYYYMMDD_HHmm.json` 形式で手動保存（例: `dpr_20250907_2219.json`）。最新はファイル名の日時で判断します。
