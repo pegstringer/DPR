@@ -300,11 +300,29 @@
     let __pdfFontsReady = false;
     async function ensurePdfFontsLoaded(doc) {
       if (__pdfFontsReady) return;
-      const regularUrl = './fonts/NotoSansJP-Regular.ttf';
-      const boldUrl = './fonts/NotoSansJP-Bold.ttf';
+
+      // 試す候補（順に優先）
+      const regularCandidates = [
+        './fonts/NotoSansJP-Regular.ttf',
+        '/app/fonts/NotoSansJP-Regular.ttf',
+        '/fonts/NotoSansJP-Regular.ttf',
+        // Variable フォントも許可（Regular が無い場合の代替）
+        './fonts/NotoSansJP-VariableFont_wght.ttf',
+        '/app/fonts/NotoSansJP-VariableFont_wght.ttf',
+        '/fonts/NotoSansJP-VariableFont_wght.ttf'
+      ];
+      const boldCandidates = [
+        './fonts/NotoSansJP-Bold.ttf',
+        '/app/fonts/NotoSansJP-Bold.ttf',
+        '/fonts/NotoSansJP-Bold.ttf',
+        // Variable を太字に使い回し（なければ Regular を流用）
+        './fonts/NotoSansJP-VariableFont_wght.ttf',
+        '/app/fonts/NotoSansJP-VariableFont_wght.ttf',
+        '/fonts/NotoSansJP-VariableFont_wght.ttf'
+      ];
 
       async function fetchAsBase64(url) {
-        const res = await fetch(url, { cache: 'force-cache' });
+        const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error(`Font load failed: ${url} (${res.status})`);
         const buf = await res.arrayBuffer();
         // ArrayBuffer -> base64（大きいのでチャンク処理）
@@ -318,15 +336,42 @@
         return btoa(binary);
       }
 
-      const [regularB64, boldB64] = await Promise.all([
-        fetchAsBase64(regularUrl),
-        fetchAsBase64(boldUrl)
-      ]);
+      async function tryCandidates(cands) {
+        for (const u of cands) {
+          try {
+            const b64 = await fetchAsBase64(u);
+            return { b64, url: u };
+          } catch (_) { /* try next */ }
+        }
+        return null;
+      }
 
-      doc.addFileToVFS('NotoSansJP-Regular.ttf', regularB64);
-      doc.addFont('NotoSansJP-Regular.ttf', 'NotoSansJP', 'normal');
-      doc.addFileToVFS('NotoSansJP-Bold.ttf', boldB64);
-      doc.addFont('NotoSansJP-Bold.ttf', 'NotoSansJP', 'bold');
+      const regular = await tryCandidates(regularCandidates);
+      const bold = await tryCandidates(boldCandidates);
+
+      if (!regular && !bold) {
+        throw new Error('No Japanese font found at app/fonts (Regular/Bold/Variable).');
+      }
+
+      // Regular を登録
+      if (regular) {
+        doc.addFileToVFS('NotoSansJP-Regular.ttf', regular.b64);
+        doc.addFont('NotoSansJP-Regular.ttf', 'NotoSansJP', 'normal');
+      } else if (bold) {
+        // Regular が無い場合、Bold を normal としても登録（見た目は太いが文字化け回避を優先）
+        doc.addFileToVFS('NotoSansJP-Regular.ttf', bold.b64);
+        doc.addFont('NotoSansJP-Regular.ttf', 'NotoSansJP', 'normal');
+      }
+
+      // Bold を登録（なければ Regular のデータを流用）
+      if (bold) {
+        doc.addFileToVFS('NotoSansJP-Bold.ttf', bold.b64);
+        doc.addFont('NotoSansJP-Bold.ttf', 'NotoSansJP', 'bold');
+      } else if (regular) {
+        doc.addFileToVFS('NotoSansJP-Bold.ttf', regular.b64);
+        doc.addFont('NotoSansJP-Bold.ttf', 'NotoSansJP', 'bold');
+      }
+
       __pdfFontsReady = true;
     }
 
