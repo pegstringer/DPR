@@ -33,6 +33,7 @@ Browser(SPA) → Vercel API(`/api/generate`) → n8n Webhook(Hostinger) → LLM 
   - 本文は常時エリアを確保（生成前は空）
   - ダウンロード: フォーマット選択（PDF/TXT/Markdown）＋テキストコピー、入力画面PNG保存
 - 保存ツール: `html2canvas` でフォームPNG、`jsPDF` でレポートPDF（A4, 自動改行）
+- PDF日本語フォント: `app/fonts/NotoSansJP-*.ttf` をランタイムで読み込み、`addFileToVFS`→`addFont` で埋め込み（Regular/Bold）。テキストは選択可能のまま出力。
 - 匿名化トグル：ON時は対象名を伏字（先頭1文字+***）で送出・ファイル名にも反映
 
 ## 5. セキュリティ/ログ

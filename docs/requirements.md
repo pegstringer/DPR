@@ -30,6 +30,7 @@
   - コピー（クリップボード）
   - ダウンロード形式選択（PDF/TXT/Markdown）
   - 入力画面PNG保存（フォーム全体キャプチャ）
+  - PDFは日本語フォント（NotoSansJP Regular/Bold, TTF）を埋め込み、テキスト選択可能な形で出力（画像化はしない）
 - ファイル名規則：`DPR_<対象者名または伏字>_YYYYMMDD_HHmm.<ext>`
 - 応答 ≤ 60秒（Vercel Hobby制約内）
 

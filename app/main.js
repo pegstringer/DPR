@@ -229,42 +229,105 @@
   
     function saveReportAsPdf() {
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const doc = new jsPDF({ unit: "pt", format: "a4", compress: true });
       const margin = 40;
-      const lineHeight = 16;
+      const lineHeight = 18;
       const pageWidth = doc.internal.pageSize.getWidth();
       const contentWidth = pageWidth - margin * 2;
-  
+
       let cursorY = margin;
-  
-      // ヘッダ
-      if (pdfHeaderEl.checked) {
-        const name = (anonymizeEl.checked ? maskName(targetNameEl.value) : targetNameEl.value) || "（無題）";
-        const dateStr = new Date().toLocaleString("ja-JP");
-        doc.setFontSize(12);
-        doc.text(`DPR レポート / 対象: ${name} / 日時: ${dateStr}`, margin, cursorY);
-        cursorY += 20;
-      }
-  
-      // タイトル
-      doc.setFontSize(16);
-      doc.text("AIレポート", margin, cursorY);
-      cursorY += 24;
-  
-      // 本文（自動改行）
-      doc.setFontSize(12);
-      const text = reportText.textContent || "";
-      const lines = doc.splitTextToSize(text, contentWidth);
-      lines.forEach(line => {
-        if (cursorY > doc.internal.pageSize.getHeight() - margin) {
-          doc.addPage();
-          cursorY = margin;
+
+      // 日本語フォント読み込み＆設定
+      // フォントが見つからない場合は警告のみ表示して標準フォントで続行（文字化けの可能性あり）
+      const usePdfFonts = async () => {
+        try {
+          await ensurePdfFontsLoaded(doc);
+          doc.setFont('NotoSansJP', 'normal');
+          return true;
+        } catch (e) {
+          console.warn('Japanese font load failed. Falling back to default font.', e);
+          return false;
         }
-        doc.text(line, margin, cursorY);
-        cursorY += lineHeight;
+      };
+
+      const proceed = () => {
+        // ヘッダ
+        if (pdfHeaderEl.checked) {
+          const name = (anonymizeEl.checked ? maskName(targetNameEl.value) : targetNameEl.value) || "（無題）";
+          const dateStr = new Date().toLocaleString("ja-JP");
+          doc.setFontSize(12);
+          doc.text(`DPR レポート / 対象: ${name} / 日時: ${dateStr}`, margin, cursorY, { maxWidth: contentWidth });
+          cursorY += 20;
+        }
+
+        // タイトル（太字）
+        try { doc.setFont('NotoSansJP', 'bold'); } catch {}
+        doc.setFontSize(16);
+        doc.text("AIレポート", margin, cursorY);
+        cursorY += 24;
+        try { doc.setFont('NotoSansJP', 'normal'); } catch {}
+
+        // 本文（自動改行）
+        doc.setFontSize(12);
+        const text = (reportText.textContent || "").replace(/\r\n?/g, "\n");
+        const paragraphs = text.split("\n\n");
+        paragraphs.forEach((para, idx) => {
+          const lines = doc.splitTextToSize(para, contentWidth);
+          lines.forEach(line => {
+            if (cursorY > doc.internal.pageSize.getHeight() - margin) {
+              doc.addPage();
+              cursorY = margin;
+            }
+            doc.text(line, margin, cursorY);
+            cursorY += lineHeight;
+          });
+          if (idx < paragraphs.length - 1) cursorY += lineHeight / 2; // 段落間少し空ける
+        });
+
+        doc.save(`${getFileBaseName()}.pdf`);
+      };
+
+      // 実行
+      usePdfFonts().then((loaded) => {
+        if (!loaded) {
+          alert('PDF用の日本語フォントを読み込めませんでした。app/fonts に NotoSansJP の Regular/Bold を配置してください。');
+        }
+        proceed();
       });
-  
-      doc.save(`${getFileBaseName()}.pdf`);
+    }
+
+    // 日本語フォントを jsPDF に登録する（初回のみ）
+    let __pdfFontsReady = false;
+    async function ensurePdfFontsLoaded(doc) {
+      if (__pdfFontsReady) return;
+      const regularUrl = './fonts/NotoSansJP-Regular.ttf';
+      const boldUrl = './fonts/NotoSansJP-Bold.ttf';
+
+      async function fetchAsBase64(url) {
+        const res = await fetch(url, { cache: 'force-cache' });
+        if (!res.ok) throw new Error(`Font load failed: ${url} (${res.status})`);
+        const buf = await res.arrayBuffer();
+        // ArrayBuffer -> base64（大きいのでチャンク処理）
+        const bytes = new Uint8Array(buf);
+        const chunk = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunk) {
+          const sub = bytes.subarray(i, i + chunk);
+          binary += String.fromCharCode.apply(null, sub);
+        }
+        return btoa(binary);
+      }
+
+      const [regularB64, boldB64] = await Promise.all([
+        fetchAsBase64(regularUrl),
+        fetchAsBase64(boldUrl)
+      ]);
+
+      doc.addFileToVFS('NotoSansJP-Regular.ttf', regularB64);
+      doc.addFont('NotoSansJP-Regular.ttf', 'NotoSansJP', 'normal');
+      doc.addFileToVFS('NotoSansJP-Bold.ttf', boldB64);
+      doc.addFont('NotoSansJP-Bold.ttf', 'NotoSansJP', 'bold');
+      __pdfFontsReady = true;
     }
 
     function saveReportAsText(ext) {

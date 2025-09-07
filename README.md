@@ -11,8 +11,9 @@
 ## 使い方（ローカル）
 1. `.env.example` を参考に `.env` を作成し、`N8N_WEBHOOK_URL` を設定
 2. `vercel dev` で起動（または好きなローカルHTTPサーバ）
-3. ブラウザでフォーム入力→送信→レポ表示→保存（PDF/TXT/MD/PNG/コピー）
-   - 保存は端末のみ／localStorage等は不使用
+3. フォント配置（日本語PDF用）: `app/fonts/` に `NotoSansJP-Regular.ttf` と `NotoSansJP-Bold.ttf` を配置（TTF必須）
+4. ブラウザでフォーム入力→送信→レポ表示→保存（PDF/TXT/MD/PNG/コピー）
+- 保存は端末のみ／localStorage等は不使用
 
 ## 操作ガイド（ユーザー向け）
 本アプリはページ上部にステップの「ガイドバンド」を表示し、以下の流れで操作します。
@@ -48,6 +49,7 @@
      - 「テキストをコピー」ボタンでClipboardへ
      - 「入力画面をPNG保存」でフォーム全体を画像保存
    - ファイル名規則：`DPR_<対象者名または伏字>_YYYYMMDD_HHmm.<拡張子>`
+   - PDFの日本語対応：`NotoSansJP-Regular.ttf`/`NotoSansJP-Bold.ttf` が `app/fonts/` に存在する場合、埋め込みフォントで文字化けなくテキストとして出力します（画像化はしません）。
 
 補足
 - サーバ保存は行いません。ブラウザを閉じると入力は消えます。
