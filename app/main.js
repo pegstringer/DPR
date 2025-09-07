@@ -2,6 +2,7 @@
     const itemsContainer = document.getElementById("itemsContainer");
     const addItemBtn = document.getElementById("addItemBtn");
     const lockItemsBtn = document.getElementById("lockItemsBtn");
+    const unlockItemsBtn = document.getElementById("unlockItemsBtn");
     const itemsCountEl = document.getElementById("itemsCount");
     const submitBtn = document.getElementById("submitBtn");
     const spinner = document.getElementById("spinner");
@@ -93,6 +94,13 @@
         if (itemsContainer.children.length <= 1) return; // 最低1件は維持
         wrapper.remove();
         updateItemsCounter();
+      });
+
+      // 名称変更時は評価（現状/傾向）を初期化
+      const labelEl = wrapper.querySelector(".item-label");
+      labelEl.addEventListener("input", () => {
+        const radios = wrapper.querySelectorAll('.radio-row input[type="radio"]');
+        radios.forEach(r => { r.checked = false; });
       });
 
       return wrapper;
@@ -318,7 +326,27 @@
       });
       if (addItemBtn) addItemBtn.disabled = true;
       if (lockItemsBtn) lockItemsBtn.disabled = true;
+      if (unlockItemsBtn) unlockItemsBtn.disabled = false;
       setEvaluationEnabled(true);
+    }
+
+    function unlockItems() {
+      if (!itemsLocked) return;
+      itemsLocked = false;
+      const itemCards = Array.from(itemsContainer.children);
+      // 入力のアンロック、削除ボタンを表示
+      itemCards.forEach(card => {
+        const labelEl = card.querySelector('.item-label');
+        const delBtn = card.querySelector('.remove-btn');
+        if (labelEl) labelEl.disabled = false;
+        if (delBtn) delBtn.style.display = '';
+      });
+      if (addItemBtn) addItemBtn.disabled = false;
+      if (lockItemsBtn) lockItemsBtn.disabled = false;
+      if (unlockItemsBtn) unlockItemsBtn.disabled = true;
+      // 評価UIは編集フェーズでは触れない（選択状態は維持）
+      setEvaluationEnabled(false);
+      updateItemsCounter();
     }
 
     // 初期化：要素カード1枚
@@ -328,6 +356,7 @@
     // イベント
     addItemBtn.addEventListener("click", addItem);
     if (lockItemsBtn) lockItemsBtn.addEventListener('click', lockItems);
+    if (unlockItemsBtn) unlockItemsBtn.addEventListener('click', unlockItems);
     submitBtn.addEventListener("click", generateReport);
     copyBtn.addEventListener("click", async () => {
       try {
