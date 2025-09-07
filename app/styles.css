@@ -280,7 +280,22 @@
   .btn.outline:disabled { color: #9ca3af; border-color: #cbd5e1; }
   .btn:disabled { opacity: 0.6; cursor: not-allowed; }
   
-  .spinner { color: var(--muted); font-size: 14px; }
+  .spinner {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--primary);
+    /* 生成中の視認性を上げる：点滅 + 色パルス */
+    animation: spinnerPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes spinnerPulse {
+    0%   { opacity: .35; color: #f59e0b; /* amber */ }
+    50%  { opacity: 1;   color: #ef4444; /* red   */ }
+    100% { opacity: .7;  color: var(--primary); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+  }
   .hidden { display: none !important; }
   .muted { color: var(--muted); }
   
