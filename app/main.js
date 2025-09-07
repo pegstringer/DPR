@@ -436,6 +436,20 @@
       if (lockItemsBtn) lockItemsBtn.disabled = true;
       if (unlockItemsBtn) unlockItemsBtn.disabled = false;
       setEvaluationEnabled(true);
+
+      // 要素ブロックの先頭へスムーズスクロール（端末分岐なし）
+      try {
+        // モバイルでキーボードが出ている場合に備えて一旦blur
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        const el = document.getElementById('elements-card');
+        if (el && typeof el.scrollIntoView === 'function') {
+          requestAnimationFrame(() => {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+      } catch {}
     }
 
     function unlockItems() {
